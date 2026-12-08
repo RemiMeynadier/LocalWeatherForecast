@@ -170,7 +170,7 @@ const en = {
   mapLow: '500 hPa trough',
   mapHigh: '500 hPa ridge',
   mapYou: 'You',
-  mapWind: '10 m wind, ECMWF IFS (barb 10 kt)',
+  mapWind: '10 m wind, ECMWF IFS (arrow = {kt} kt)',
   mapTime: 'Forecast time',
   mapAria: 'Synoptic chart for {t} UTC',
 
@@ -413,7 +413,7 @@ const fr: Dict = {
   mapLow: 'Thalweg à 500 hPa',
   mapHigh: 'Dorsale à 500 hPa',
   mapYou: 'Vous',
-  mapWind: 'Vent à 10 m, ECMWF IFS (barbule 10 nd)',
+  mapWind: 'Vent à 10 m, ECMWF IFS (flèche = {kt} nd)',
   mapTime: 'Échéance',
   mapAria: 'Carte synoptique du {t} UTC',
 

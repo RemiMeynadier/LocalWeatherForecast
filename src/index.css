@@ -895,20 +895,13 @@ details[open] summary {
   stroke-linecap: round;
 }
 
-.syn-wind path.pennant {
+.syn-wind path.head {
   fill: var(--ink-2);
   stroke: none;
 }
 
 .key-wind {
   overflow: visible;
-}
-
-.key-wind path {
-  fill: none;
-  stroke: var(--ink-2);
-  stroke-width: 1.2;
-  stroke-linecap: round;
 }
 
 .syn-here {
