@@ -165,7 +165,33 @@ export const GRID_STEP = 3
 export const GRID_HALF_ROWS = 5 // ±15° latitude
 export const GRID_HALF_COLS = 8 // ±24° longitude
 
+// The grid costs ~190 API calls (one per point) and ECMWF runs every 6 hours:
+// kept for an hour, so reloads stay well below Open-Meteo's per-minute limit.
+const GRID_CACHE = 'lwf.synoptic.v2.'
+const GRID_TTL = 3600 * 1000
+
 export async function fetchSynopticGrid(place: Place): Promise<SynopticGrid> {
+  const key = `${GRID_CACHE}${Math.round(place.lat)}.${Math.round(place.lon)}`
+  try {
+    const cached = JSON.parse(localStorage.getItem(key) ?? 'null')
+    // Fresh, and starting today at 00 UTC like a new request would.
+    const today = new Date().toISOString().slice(0, 10)
+    if (cached && Date.now() - cached.at < GRID_TTL && cached.grid.times[0]?.startsWith(today)) return cached.grid
+  } catch {
+    // Storage unavailable: just refetch.
+  }
+  const grid = await fetchSynopticGridLive(place)
+  try {
+    // One grid at a time: drop the others (each is ~150 kB).
+    for (const k of Object.keys(localStorage)) if (k.startsWith('lwf.synoptic.')) localStorage.removeItem(k)
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), grid }))
+  } catch {
+    // Quota exceeded: keep working without the cache.
+  }
+  return grid
+}
+
+async function fetchSynopticGridLive(place: Place): Promise<SynopticGrid> {
   const lat0 = Math.max(-75 + GRID_HALF_ROWS * GRID_STEP, Math.min(75 - GRID_HALF_ROWS * GRID_STEP, Math.round(place.lat)))
   const lon0 = Math.round(place.lon)
   const lats = Array.from({ length: GRID_HALF_ROWS * 2 + 1 }, (_, i) => lat0 + (i - GRID_HALF_ROWS) * GRID_STEP)
