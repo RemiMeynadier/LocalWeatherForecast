@@ -888,6 +888,29 @@ details[open] summary {
   fill: var(--cold);
 }
 
+.syn-wind path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.syn-wind path.pennant {
+  fill: var(--ink-2);
+  stroke: none;
+}
+
+.key-wind {
+  overflow: visible;
+}
+
+.key-wind path {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
 .syn-here {
   fill: var(--ink);
   stroke: var(--surface);

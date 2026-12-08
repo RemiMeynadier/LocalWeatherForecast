@@ -157,6 +157,8 @@ export interface SynopticGrid {
   mslp: number[][][]
   z500: number[][][]
   t850: number[][][]
+  windSpeed: number[][][] // 10 m, knots
+  windDir: number[][][] // 10 m, degrees the wind blows from
 }
 
 export const GRID_STEP = 3
@@ -177,13 +179,22 @@ export async function fetchSynopticGrid(place: Place): Promise<SynopticGrid> {
   }
   const url =
     `${FORECAST}?latitude=${qLat.join(',')}&longitude=${qLon.join(',')}` +
-    '&hourly=pressure_msl,geopotential_height_500hPa,temperature_850hPa&models=ecmwf_ifs025' +
-    '&forecast_days=6&timezone=GMT&temporal_resolution=hourly_6'
+    '&hourly=pressure_msl,geopotential_height_500hPa,temperature_850hPa,wind_speed_10m,wind_direction_10m&models=ecmwf_ifs025' +
+    '&wind_speed_unit=kn&forecast_days=6&timezone=GMT&temporal_resolution=hourly_6'
   const body: any[] = await getJson(url)
   const times: string[] = body[0].hourly.time
   const field = (key: string) =>
     times.map((_, t) => lats.map((_, r) => lons.map((_, c) => body[r * lons.length + c].hourly[key][t] as number)))
-  return { lats, lons, times, mslp: field('pressure_msl'), z500: field('geopotential_height_500hPa'), t850: field('temperature_850hPa') }
+  return {
+    lats,
+    lons,
+    times,
+    mslp: field('pressure_msl'),
+    z500: field('geopotential_height_500hPa'),
+    t850: field('temperature_850hPa'),
+    windSpeed: field('wind_speed_10m'),
+    windDir: field('wind_direction_10m'),
+  }
 }
 
 // ---------------------------------------------------------------------------

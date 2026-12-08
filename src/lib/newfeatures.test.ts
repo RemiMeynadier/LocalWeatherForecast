@@ -103,6 +103,8 @@ describe('synoptic analysis', () => {
     mslp: field((r) => 1000 + r * 3),
     z500: field((_, c) => 5600 + 20 * (c - 8) ** 2), // trough in the middle column
     t850: field(() => 5),
+    windSpeed: field(() => 10),
+    windDir: field(() => 270),
   }
 
   it('derives the surface flow direction and upper trough', () => {

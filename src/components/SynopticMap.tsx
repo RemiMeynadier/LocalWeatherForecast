@@ -73,6 +73,43 @@ function useWidth() {
   return { ref, width }
 }
 
+// Wind barb (WMO): the shaft points to where the wind comes from; at its end,
+// a pennant per 50 kt, a full barb per 10 kt, a half barb for 5 kt. Feathers
+// sit on the low-pressure side: left of the wind in the northern hemisphere.
+const BARB = 20 // shaft length, px
+const FEATHER = 8
+function windBarb(x: number, y: number, dir: number, kt: number, south: boolean): { stroke: string; fill: string } {
+  const k = Math.round(kt / 5) * 5
+  if (k < 5) return { stroke: `M${(x + 3).toFixed(1)},${y.toFixed(1)}a3,3 0 1,0 -6,0a3,3 0 1,0 6,0`, fill: '' }
+  const a = (dir * Math.PI) / 180
+  const ux = Math.sin(a)
+  const uy = -Math.cos(a) // screen y points down
+  const side = south ? -1 : 1
+  const px = -uy * side
+  const py = ux * side
+  const at = (d: number, off = 0, lean = 0) =>
+    `${(x + ux * (d + lean) + px * off).toFixed(1)},${(y + uy * (d + lean) + py * off).toFixed(1)}`
+  let stroke = `M${at(0)}L${at(BARB)}`
+  let fill = ''
+  let d = BARB
+  let n50 = Math.floor(k / 50)
+  let n10 = Math.floor((k % 50) / 10)
+  const half = k % 10 === 5
+  while (n50-- > 0) {
+    fill += `M${at(d)}L${at(d, FEATHER, -2.5)}L${at(d - 5)}Z`
+    d -= 6
+  }
+  while (n10-- > 0) {
+    stroke += `M${at(d)}L${at(d, FEATHER, 3)}`
+    d -= 3.5
+  }
+  if (half) {
+    if (d === BARB) d -= 3.5 // a lone half barb stands off the tip
+    stroke += `M${at(d)}L${at(d, FEATHER / 2, 1.5)}`
+  }
+  return { stroke, fill }
+}
+
 function zFill(t: number): string {
   const d = Math.max(-1, Math.min(1, (t - Z_MID) / 360))
   const pole = d < 0 ? 'var(--cold)' : 'var(--warm)'
@@ -132,11 +169,28 @@ export function SynopticMap({ grid, steps, lat, lon, step }: Props) {
     const zMin = Math.floor(Math.min(...z.values) / Z_STEP) * Z_STEP
     const zMax = Math.ceil(Math.max(...z.values) / Z_STEP) * Z_STEP
     const range = (a: number, b: number, s: number) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => a + i * s)
+    // One barb per grid point, every other one when the map is narrow.
+    const [gx0] = projection([lonMin, latMin])!
+    const [gx1] = projection([lonMin + step, latMin])!
+    const every = gx1 - gx0 < 30 ? 2 : 1
+    const barbs: { key: string; stroke: string; fill: string }[] = []
+    grid.lats.forEach((la, r) => {
+      if (r % every) return
+      grid.lons.forEach((lo, c) => {
+        if (c % every) return
+        const kt = grid.windSpeed[t]?.[r]?.[c]
+        const dir = grid.windDir[t]?.[r]?.[c]
+        if (kt == null || dir == null) return
+        const [x, y] = projection([lo, la])!
+        barbs.push({ key: `${r}-${c}`, ...windBarb(x, y, dir, kt, la < 0) })
+      })
+    })
     return {
+      barbs,
       isobars: contours().size([p.nx, p.ny]).thresholds(range(pMin, pMax, ISOBAR_STEP))(p.values),
       heights: contours().size([z.nx, z.ny]).thresholds(range(zMin, zMax, Z_STEP))(z.values),
     }
-  }, [grid, t])
+  }, [grid, t, projection, step, lonMin, latMin])
 
   // Clip to the data domain (also hides d3-contour's closing edges on the border).
   const [cx0, cy0] = projection([lonMin, latMax])!
@@ -193,6 +247,12 @@ export function SynopticMap({ grid, steps, lat, lon, step }: Props) {
               </g>
             )
           })}
+          {fields.barbs.map((b) => (
+            <g key={b.key} className="syn-wind">
+              <path d={b.stroke} />
+              {b.fill && <path d={b.fill} className="pennant" />}
+            </g>
+          ))}
           <circle cx={here[0]} cy={here[1]} r={5} className="syn-here" />
         </g>
       </svg>
@@ -215,6 +275,12 @@ export function SynopticMap({ grid, steps, lat, lon, step }: Props) {
           <li><i className="key key-isobar" />{tr('mapPressure')}</li>
           <li><i className="key key-z-low" />{tr('mapLow')}</li>
           <li><i className="key key-z-high" />{tr('mapHigh')}</li>
+          <li>
+            <svg className="key-wind" width="22" height="12" aria-hidden="true">
+              <path d="M2,10H20M20,10L23,2M16.5,10L19.5,2" />
+            </svg>
+            {tr('mapWind')}
+          </li>
           <li><i className="key key-here" />{tr('mapYou')}</li>
         </ul>
       </div>
