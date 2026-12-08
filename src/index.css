@@ -10,6 +10,7 @@
   --axis: #c3c2b7;
   --border: rgba(11, 11, 11, 0.1);
   --accent: #2a78d6;
+  --wind: #0b7a52; /* not blue or red: those shade the 500 hPa field */
 
   --max: #eb6834; /* categorical slot 2 */
   --min: #2a78d6; /* categorical slot 1 */
@@ -45,6 +46,7 @@
     --axis: #383835;
     --border: rgba(255, 255, 255, 0.1);
     --accent: #3987e5;
+    --wind: #4cd29a;
     --max: #d95926;
     --min: #3987e5;
     --rain: #3987e5;
@@ -890,14 +892,23 @@ details[open] summary {
 
 .syn-wind path {
   fill: none;
-  stroke: var(--ink-2);
-  stroke-width: 1.1;
+  stroke: var(--wind);
+  stroke-width: 1.8;
   stroke-linecap: round;
 }
 
+.syn-wind path.halo {
+  stroke: var(--surface);
+  stroke-width: 4;
+  stroke-opacity: 0.8;
+}
+
 .syn-wind path.head {
-  fill: var(--ink-2);
-  stroke: none;
+  fill: var(--wind);
+  stroke: var(--surface);
+  stroke-width: 1;
+  stroke-opacity: 0.8;
+  paint-order: stroke;
 }
 
 .key-wind {
