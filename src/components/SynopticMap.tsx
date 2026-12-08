@@ -82,7 +82,7 @@ function windArrow(x: number, y: number, dir: number, kt: number, px: number): {
   const ux = Math.sin(a)
   const uy = -Math.cos(a) // screen y points down
   const half = Math.max(6, kt * px) / 2 // light winds still show a short arrow
-  const h = Math.min(6, 3 + half / 4) // head size
+  const h = Math.min(4.5, 2.5 + half / 5) // head size
   const pt = (d: number, off = 0) => `${(x + ux * d - uy * off).toFixed(1)},${(y + uy * d + ux * off).toFixed(1)}`
   return { line: `M${pt(-half)}L${pt(half - h * 0.6)}`, head: `M${pt(half)}L${pt(half - h * 1.6, h * 0.7)}L${pt(half - h * 1.6, -h * 0.7)}Z` }
 }
